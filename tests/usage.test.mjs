@@ -1,0 +1,22 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {mkdtempSync,writeFileSync,rmSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {DatabaseSync} from 'node:sqlite';
+import {rememberProvider,completed} from '../src/usage.mjs';
+test('one completed GitHub delivery, no inferred or cross-tenant ownership', t=>{
+ const dir=mkdtempSync(tmpdir()+'/review-');
+ t.after(()=>rmSync(dir,{force:true,recursive:true}));
+ writeFileSync(dir+'/peerivo-billing-enabled','https://api.github.com:123');
+ const owner={instance:'https://api.github.com',id:123};
+ const data={payload:{licenseOwner:owner},installationId:5,deliveryId:'example'};
+ const store=()=>completed(data,Date.now(),dir);
+ store();
+ rememberProvider(data.payload,{...owner,id:9});store();
+ rememberProvider(data.payload,owner);store();store();
+ const db=new DatabaseSync(dir+'/review-usage.sqlite');
+ const entries=db.prepare('SELECT * FROM completed_reviews').all();
+ db.close();
+ assert.equal(entries.length,1);
+ assert.match(entries[0].id,/^[a-f0-9]{64}$/);
+});

@@ -1,3 +1,5 @@
+import {rememberProvider} from "./usage.mjs";
+import {licenseOwner} from "./license-owner.mjs";
 import { collectReviewPayload, submitReview } from "./reviewer.mjs";
 const SHA = /^[a-f0-9]{40}$/i;
 export function validatePushEvent(payload, repository) {
@@ -56,6 +58,7 @@ export async function handleDefaultBranchPush({ github, config, payload, deliver
       github, repo, token, before: range.before, after: range.after,
       visibility: repository.visibility || (repository.private ? "private" : "public"), config
     });
+    rememberProvider(reviewPayload, licenseOwner("github",repository,"https://api.github.com"));
     const result = await submit({
       apiUrl: config.reviewerApiUrl, apiToken: config.reviewerApiToken,
       payload: reviewPayload, installationId, deliveryId, timeoutMs: config.reviewTimeoutMs

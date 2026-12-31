@@ -1,3 +1,4 @@
+import {rememberProvider, completed} from "./usage.mjs";
 // Preserve the bounded collectors unchanged. This facade attaches the owner from
 // the SAME authoritative metadata read, adding no provider calls or source reads.
 export * from "./reviewer-core.mjs";
@@ -19,7 +20,7 @@ async function collectWithOwner(options, { clientName, method, metadata, apiBase
     }
   });
   const result = await collect({ ...options, [clientName]: provider });
-  return owner ? { ...result, licenseOwner: owner } : result;
+  return owner ? rememberProvider({ ...result, licenseOwner: owner },owner) : result;
 }
 
 export function collectReviewPayload(options) {
@@ -33,4 +34,12 @@ export function collectGitLabReviewPayload(options) {
 export function collectGitVerseReviewPayload(options) {
   return collectWithOwner(options, { clientName: "gitverse", method: "repository",
     metadata: repository => repository, apiBase: client => client.apiBaseUrl, collect: core.collectGitVerseReviewPayload });
+}
+
+export async function submitReview(options) {
+  const start = Date.now();
+  const result = await core.submitReview(options);
+  try { completed(options,start); }
+  catch { console.error('Unable to record review measurement'); }
+  return result;
 }
